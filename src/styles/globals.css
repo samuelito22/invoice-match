@@ -1,0 +1,133 @@
+@import 'tailwindcss';
+@import './theme.css';
+@import 'tw-animate-css';
+
+@layer base {
+  /* Bordered components set a width (border-line) but not a colour. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--ds-border);
+  }
+
+  /* Browsers paint autofilled inputs; keep the control's own background. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: var(--ds-text) !important;
+    transition: background-color 5000s ease-in-out 0s !important;
+  }
+}
+
+/* react-medium-image-zoom (image-zoom.tsx). */
+
+[data-rmiz-btn-unzoom-icon] {
+  height: 100%;
+  width: 100%;
+}
+[data-rmiz-btn-unzoom]:focus-visible {
+  outline: 2px solid var(--ds-border-focused);
+  outline-offset: 2px;
+}
+[data-rmiz-btn-zoom-icon] {
+  display: none;
+}
+[data-rmiz-btn-zoom]:focus-visible {
+  outline: 2px solid var(--ds-border-focused);
+  outline-offset: 2px;
+}
+[data-rmiz-content='found'] img,
+[data-rmiz-content='found'] svg,
+[data-rmiz-content='found'] [role='img'],
+[data-rmiz-content='found'] [data-zoom] {
+  cursor: zoom-in;
+}
+[data-rmiz-ghost] {
+  pointer-events: none;
+  position: absolute;
+}
+[data-rmiz-ghost] [data-rmiz-btn-zoom] {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  display: block;
+  height: 100%;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  width: 100%;
+}
+[data-rmiz-modal-content] {
+  height: 100%;
+  position: relative;
+  width: 100%;
+}
+[data-rmiz-modal-img] {
+  cursor: zoom-out;
+  image-rendering: high-quality;
+  position: absolute;
+  transform-origin: 0 0;
+  transition: transform 0.3s;
+}
+[data-rmiz-modal-overlay] {
+  inset: 0;
+  position: absolute;
+  transition: background-color 0.3s;
+}
+[data-rmiz-modal-overlay='hidden'] {
+  background-color: transparent;
+}
+[data-rmiz-modal-overlay='visible'] {
+  background-color: var(--ds-surface);
+}
+[data-rmiz-modal] [data-rmiz-btn-unzoom] {
+  align-items: center;
+  appearance: none;
+  background-color: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: 9999px;
+  color: var(--ds-text);
+  cursor: zoom-out;
+  display: flex;
+  height: 2.5rem;
+  inset-block-start: 1.25rem;
+  inset-inline-end: 1.25rem;
+  justify-content: center;
+  margin: 0;
+  padding: 0.625rem;
+  position: absolute;
+  width: 2.5rem;
+  z-index: 1;
+}
+[data-rmiz-modal]::backdrop {
+  display: none;
+}
+[data-rmiz-modal]:focus-visible {
+  outline: none;
+}
+[data-rmiz-modal][open] {
+  background-color: transparent;
+  border: 0;
+  height: 100dvh;
+  margin: 0;
+  max-height: none;
+  max-width: none;
+  overflow: hidden;
+  padding: 0;
+  position: fixed;
+  width: 100dvw;
+}
+[data-rmiz] {
+  display: block;
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-rmiz-modal-overlay],
+  [data-rmiz-modal-img] {
+    transition-duration: 0.01ms !important;
+  }
+}

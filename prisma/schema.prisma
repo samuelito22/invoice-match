@@ -1,0 +1,153 @@
+// InvoiceMatch data model. Money is integer pence, never floats.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InvoiceStatus {
+  EXTRACTED
+  NEEDS_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum ExceptionStatus {
+  OPEN
+  ACCEPTED
+  REJECTED
+  ON_HOLD
+}
+
+enum ExceptionType {
+  MISSING_PO
+  DUPLICATE_INVOICE
+  SUPPLIER_MISMATCH
+  UNKNOWN_LINE
+  PRICE_VARIANCE
+  QTY_NOT_RECEIVED
+}
+
+model Supplier {
+  id             String          @id @default(cuid())
+  name           String          @unique
+  vatNumber      String?
+  purchaseOrders PurchaseOrder[]
+  invoices       Invoice[]
+}
+
+model PurchaseOrder {
+  id         String         @id @default(cuid())
+  poNumber   String         @unique
+  supplierId String
+  supplier   Supplier       @relation(fields: [supplierId], references: [id])
+  status     String         @default("OPEN")
+  createdAt  DateTime       @default(now())
+  lines      POLine[]
+  receipts   GoodsReceipt[]
+}
+
+model POLine {
+  id             String        @id @default(cuid())
+  poId           String
+  po             PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+  sku            String
+  description    String
+  qtyOrdered     Int
+  unitPricePence Int
+
+  @@unique([poId, sku])
+}
+
+model GoodsReceipt {
+  id         String        @id @default(cuid())
+  poId       String
+  po         PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+  receivedAt DateTime      @default(now())
+  lines      ReceiptLine[]
+
+  @@index([poId])
+}
+
+model ReceiptLine {
+  id          String       @id @default(cuid())
+  receiptId   String
+  receipt     GoodsReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  sku         String
+  qtyReceived Int
+
+  @@index([receiptId])
+}
+
+model Invoice {
+  id            String           @id @default(cuid())
+  // Null when the extracted supplier name matches no known supplier.
+  supplierId    String?
+  supplier      Supplier?        @relation(fields: [supplierId], references: [id])
+  supplierName  String
+  invoiceNumber String
+  // Stored as text, not a relation: the invoice may cite a PO that doesn't exist (MISSING_PO).
+  poNumber      String
+  invoiceDate   DateTime
+  totalPence    Int
+  status        InvoiceStatus    @default(EXTRACTED)
+  createdAt     DateTime         @default(now())
+  lines         InvoiceLine[]
+  exceptions    MatchException[]
+  auditLogs     AuditLog[]
+
+  // Not unique: a duplicate is saved and flagged DUPLICATE_INVOICE so a person sees it.
+  @@index([supplierId, invoiceNumber])
+  @@index([status])
+}
+
+model InvoiceLine {
+  id             String           @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice          @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  sku            String
+  description    String
+  qty            Int
+  unitPricePence Int
+  exceptions     MatchException[]
+
+  @@index([invoiceId])
+}
+
+model MatchException {
+  id            String          @id @default(cuid())
+  invoiceId     String
+  invoice       Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoiceLineId String?
+  invoiceLine   InvoiceLine?    @relation(fields: [invoiceLineId], references: [id], onDelete: Cascade)
+  type          ExceptionType
+  expected      String
+  actual        String
+  status        ExceptionStatus @default(OPEN)
+  resolvedBy    String?
+  note          String?
+  createdAt     DateTime        @default(now())
+  resolvedAt    DateTime?
+
+  @@index([invoiceId])
+  @@index([status, type])
+}
+
+// Append-only. Never update or delete rows.
+model AuditLog {
+  id         String         @id @default(cuid())
+  invoiceId  String
+  invoice    Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  actor      String
+  action     String
+  fromStatus InvoiceStatus?
+  toStatus   InvoiceStatus?
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  @@index([invoiceId, createdAt])
+}
